@@ -9,16 +9,18 @@
 
 substitutions:
   hk9487_transmitter_id: ir_transmitter
+  hk9487_device_id: hk9487_device  # 使い始めてから変えると、HA では別の機器になる
   hk9487_device_name: Ceiling Light
 
 esphome:
   devices:
-    - id: hk9487_device
+    - id: ${hk9487_device_id}
       name: ${hk9487_device_name}
       relation: via  # 赤外線の送信機の先にある別の機器
 
 external_components:
   - source: github://Tat1209/esphome-japanese-ir
+    refresh: 0s  # このファイルと部品の版がずれないように、毎回取り込む
     components: [panasonic_hk9487]
 
 panasonic_hk9487:
@@ -26,7 +28,7 @@ panasonic_hk9487:
 
 light:
   - platform: panasonic_hk9487
-    device_id: hk9487_device
+    device_id: ${hk9487_device_id}
     name: None
     effects:
       - hk9487_night:
@@ -35,13 +37,13 @@ light:
 select:
   # 照明のチャンネルに合わせる(照明の側は「チャンネル確定」で変える)
   - platform: panasonic_hk9487
-    device_id: hk9487_device
+    device_id: ${hk9487_device_id}
     name: "Channel"
 
 button:
   # 本物のリモコンで動かしたあとなど、表示と実物がずれたときに、表示どおりに合わせ直す
   - platform: panasonic_hk9487
-    device_id: hk9487_device
+    device_id: ${hk9487_device_id}
     name: "Resync"
     entity_category: config
     command: resync

@@ -16,22 +16,24 @@
 
 substitutions:
   rh151_transmitter_id: ir_transmitter
+  rh151_device_id: rh151_device  # 使い始めてから変えると、HA では別の機器になる
   rh151_device_name: Air Conditioner
 
 esphome:
   devices:
-    - id: rh151_device
+    - id: ${rh151_device_id}
       name: ${rh151_device_name}
       relation: via  # 赤外線の送信機の先にある別の機器
 
 external_components:
   - source: github://Tat1209/esphome-japanese-ir
+    refresh: 0s  # このファイルと部品の版がずれないように、毎回取り込む
     components: [mitsubishi_rh151]
 
 climate:
   - platform: mitsubishi_rh151
     id: rh151
-    device_id: rh151_device
+    device_id: ${rh151_device_id}
     name: None
     transmitter_id: ${rh151_transmitter_id}
     visual:
@@ -48,7 +50,7 @@ climate:
 select:
   - platform: template
     id: rh151_vane
-    device_id: rh151_device
+    device_id: ${rh151_device_id}
     name: "Vane"
     options: ["自動", "水平", "少し下", "ななめ下", "下", "真下", "首振り"]
     update_interval: never  # climate の on_state から更新する
@@ -60,7 +62,7 @@ select:
 
   - platform: template
     id: rh151_dry_level
-    device_id: rh151_device
+    device_id: ${rh151_device_id}
     name: "Dry Level"
     options: ["標準", "強", "弱"]
     update_interval: never
@@ -74,7 +76,7 @@ select:
   # 入タイマーは、時間が来るまで止まる。その予約を「なし」にすると、すぐに運転を始める
   - platform: template
     id: rh151_timer
-    device_id: rh151_device
+    device_id: ${rh151_device_id}
     name: "Timer"
     options: ["なし", "切タイマー", "入タイマー"]
     update_interval: never
@@ -86,7 +88,7 @@ select:
 
 switch:
   - platform: template
-    device_id: rh151_device
+    device_id: ${rh151_device_id}
     name: "Powerful"
     lambda: 'return id(rh151).state().powerful;'
     turn_on_action:
@@ -96,7 +98,7 @@ switch:
 
   # 冷房・除湿を止めたあと、内部を乾かす。一度入れると、切るまで毎回働く
   - platform: template
-    device_id: rh151_device
+    device_id: ${rh151_device_id}
     name: "Internal Clean"
     entity_category: config
     lambda: 'return id(rh151).state().internal_clean;'
@@ -107,7 +109,7 @@ switch:
 
   # この部品から操作したときに、エアコンが「ピッ」と鳴るか。付属リモコンの音は変わらない
   - platform: template
-    device_id: rh151_device
+    device_id: ${rh151_device_id}
     name: "Beep"
     entity_category: config
     optimistic: true
@@ -120,7 +122,7 @@ switch:
   # 電流切換の「小」。ブレーカーが落ちやすいときに、最大の電流を約15Aから約11Aに下げる(冷えや暖まりは遅くなる)。
   # 使う人だけが HA の画面で有効にする
   - platform: template
-    device_id: rh151_device
+    device_id: ${rh151_device_id}
     name: "Low Current"
     entity_category: config
     disabled_by_default: true
@@ -133,7 +135,7 @@ switch:
 button:
   # リモコンの「入」と同じく、前回の運転でつける。HA の climate.turn_on は、いつも暖房になるので使わない
   - platform: template
-    device_id: rh151_device
+    device_id: ${rh151_device_id}
     name: "Power On"
     on_press:
       - lambda: 'id(rh151).change([](auto &state) { state.power = true; });'
@@ -142,7 +144,7 @@ number:
   # 予約中に変えると、リモコンの「時間すすむ・もどる」と同じく、その時間で予約し直す
   - platform: template
     id: rh151_timer_hours
-    device_id: rh151_device
+    device_id: ${rh151_device_id}
     name: "Timer Hours"
     optimistic: true
     restore_value: true
@@ -162,7 +164,7 @@ sensor:
   # 予約がなければ 0
   - platform: template
     id: rh151_timer_remaining
-    device_id: rh151_device
+    device_id: ${rh151_device_id}
     name: "Timer Remaining"
     device_class: duration
     unit_of_measurement: min
