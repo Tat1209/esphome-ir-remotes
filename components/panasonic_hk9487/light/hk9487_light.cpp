@@ -19,6 +19,8 @@ void HK9487Light::write_state(light::LightState *state) {
   this->night_started_ = false;
   if (!this->restored_) {
     this->restored_ = true;
+    if (this->showing_night())
+      this->parent_->assume_night();
     return;
   }
   // ボタンで動いた結果を保存しただけのときも、送らない。直後に別の指示が来ていれば、値が違うので送る

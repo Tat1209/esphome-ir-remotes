@@ -17,7 +17,13 @@ class HK9487Light final : public light::LightOutput, public Component, public Pa
   void write_state(light::LightState *state) override;
 
   void on_model_changed() override { this->model_changed_ = true; }
-  void on_resync() override { this->write_state(this->state_); }
+  void on_resync() override {
+    if (this->showing_night())
+      this->parent_->request({Mode::NIGHT});
+    else
+      this->write_state(this->state_);
+  }
+  bool showing_night() override { return this->state_->get_current_effect_index() != 0; }
   void on_night_started() { this->night_started_ = true; }
 
  protected:

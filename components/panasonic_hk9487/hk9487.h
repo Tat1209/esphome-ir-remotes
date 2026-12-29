@@ -34,6 +34,7 @@ constexpr uint16_t ADDRESS = 0x344A;  // 家電協フォーマットのカスタ
 constexpr int MAX_BRIGHTNESS = 99;
 constexpr int MAX_COLOR = 100;
 constexpr int FULL_COLOR = 50;
+constexpr int NIGHT_LEVELS = 6;  // 常夜灯の明るさ。1 が一番暗い
 
 constexpr int BUTTON_FRAMES = 2;  // 明るさと色のほかのボタン。1回でも効くが、取りこぼしに備える
 constexpr int EXTRA_FRAMES = 2;   // 端が目標のとき余分に送り、ずれていても端にそろえる
@@ -93,6 +94,8 @@ class Model {
                                                            : ON,
                          BUTTON_FRAMES);
     }
+    if (this->mode_ == Mode::NIGHT)
+      return this->plan_night_();
     if (this->mode_ != Mode::NORMAL)
       return false;
     if (!this->state_.brightness_known)
@@ -104,6 +107,9 @@ class Model {
            this->approach_(this->actual_brightness_(), this->goal_brightness_(), this->cap_(), BRIGHTER, DIMMER);
   }
 
+  // 再起動の前から常夜灯だったとき。信号は送らない
+  void assume_night() { this->mode_ = Mode::NIGHT; }
+
   // 想定を捨てる。次の plan() で、点灯してから明るさと色を端に合わせ直す
   void forget() {
     this->mode_ = Mode::UNKNOWN;
@@ -111,10 +117,29 @@ class Model {
     this->memory_ = this->state_;
   }
 
+  // ---- 常夜灯の明るさ ----
+  // 普段の明るさとは別に、照明が覚えている。常夜灯の間しか変えられない
+
+  // 次に常夜灯で plan() を呼んだときに合わせる段(1〜6)。0 なら合わせない
+  void set_night_goal(int level) { this->night_goal_ = level; }
+  bool night_pending() const { return this->mode_ == Mode::NIGHT && this->night_goal_ != 0; }
+  int night_goal() const { return this->night_goal_; }
+  // いまの段。わからなければ 0
+  int night_level() const { return this->night_low_ == this->night_high_ ? this->night_low_ : 0; }
+  void restore_night(int level) { this->night_low_ = this->night_high_ = level; }
+  void forget_night() {
+    this->night_low_ = 1;
+    this->night_high_ = NIGHT_LEVELS;
+  }
+
   // ---- リモコンのボタン ----
 
   // 1回押す信号を command と frames に入れる
-  void press(Command command) { this->send_(command, is_adjustment(command) ? 1 : BUTTON_FRAMES); }
+  void press(Command command) {
+    if (this->mode_ == Mode::NIGHT && (command == BRIGHTER || command == DIMMER))
+      this->night_goal_ = 0;
+    this->send_(command, is_adjustment(command) ? 1 : BUTTON_FRAMES);
+  }
 
   // 押し続けている間、1フレーム送るたびに呼ぶ。first は押し始めの1回。
   // 送る間隔は揺れるので、進んだ段数は回数ではなく、かかった時間で数える
@@ -185,6 +210,7 @@ class Model {
   // ---- いまの想定 ----
 
   Mode mode() const { return this->mode_; }
+  Mode goal_mode() const { return this->goal_mode_; }
   bool known() const { return this->state_.brightness_known && this->state_.color_known; }
   float warmth() const { return static_cast<float>(this->state_.color) / MAX_COLOR; }
   // goal_brightness_() の逆。この値を目標にすると、いまの明るさのままになる
@@ -198,12 +224,14 @@ class Model {
         return "unknown";
       case Mode::OFF:
         return "off";
-      case Mode::NIGHT:
-        return "night";
       default:
         break;
     }
     char text[64];
+    if (this->mode_ == Mode::NIGHT) {
+      snprintf(text, sizeof(text), "night, level %d-%d", this->night_low_, this->night_high_);
+      return text;
+    }
     snprintf(text, sizeof(text), "brightness %d/%d (requested %d), color %d%s", this->actual_brightness_(),
              this->cap_(), this->state_.brightness, this->state_.color, this->known() ? "" : ", not synced");
     return text;
@@ -237,9 +265,32 @@ class Model {
     return this->send_(target > current ? up : down, std::max(frames, 1));
   }
 
+  // 常夜灯は長押しが効かないので、単押しで1段ずつ動かす。いまの段がわからなければ、近い方の端まで動かして確かめる
+  bool plan_night_() {
+    if (this->night_goal_ == 0)
+      return false;
+    const bool known = this->night_low_ == this->night_high_;
+    if (known && this->night_low_ == this->night_goal_) {
+      this->night_goal_ = 0;
+      return false;
+    }
+    const bool up = known ? this->night_goal_ > this->night_low_ : this->night_goal_ > NIGHT_LEVELS / 2;
+    return this->send_(up ? BRIGHTER : DIMMER, 1);
+  }
+
+  void adjust_night_(Command command) {
+    if (command != BRIGHTER && command != DIMMER)
+      return;
+    const int step = command == BRIGHTER ? 1 : -1;
+    this->night_low_ = std::clamp(this->night_low_ + step, 1, NIGHT_LEVELS);
+    this->night_high_ = std::clamp(this->night_high_ + step, 1, NIGHT_LEVELS);
+  }
+
   // steps 段動かす。held_steps は押し始めてからの合計で、端から端まで動いていれば位置がわかる
   void adjust_(Command command, int steps, int held_steps) {
-    // 常夜灯の間は常夜灯の明るさが変わるだけで、普段の明るさと色は変わらない
+    // 常夜灯の間は常夜灯の明るさが1段変わるだけで、普段の明るさと色は変わらない
+    if (this->mode_ == Mode::NIGHT)
+      this->adjust_night_(command);
     if (this->mode_ != Mode::NORMAL)
       return;
     if (command == BRIGHTER || command == DIMMER) {
@@ -272,6 +323,11 @@ class Model {
   Mode mode_{Mode::UNKNOWN};
   State state_;
   State memory_;
+
+  // 常夜灯の明るさは、この範囲のどこか。端に向かって押していけば狭まり、同じになればわかったことになる
+  int night_low_{1};
+  int night_high_{NIGHT_LEVELS};
+  int night_goal_{0};
 
   uint32_t busy_from_{0};
   uint32_t busy_ms_{0};

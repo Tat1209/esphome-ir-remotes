@@ -20,6 +20,8 @@ void PanasonicHK9487::dump_config() {
 void PanasonicHK9487::set_channel(uint8_t channel) {
   this->channel_ = channel;
   this->model_.forget();
+  this->model_.forget_night();
+  this->model_.set_night_goal(0);
 }
 
 void PanasonicHK9487::request(const Goal &goal) {
@@ -27,6 +29,16 @@ void PanasonicHK9487::request(const Goal &goal) {
   this->cancel_();
   this->goal_ = goal;
   this->goal_at_ = millis();
+}
+
+bool PanasonicHK9487::is_night_() const {
+  return this->listener_ != nullptr ? this->listener_->showing_night() : this->model_.mode() == Mode::NIGHT;
+}
+
+void PanasonicHK9487::set_night_level(uint8_t level) {
+  this->model_.set_night_goal(level);
+  if (this->is_night_())
+    this->request({Mode::NIGHT});
 }
 
 void PanasonicHK9487::press(Command command) {
@@ -37,6 +49,11 @@ void PanasonicHK9487::press(Command command) {
 }
 
 void PanasonicHK9487::hold(Command command, std::function<void()> &&on_released) {
+  if (this->model_.mode() == Mode::NIGHT) {
+    this->press(command);
+    on_released();
+    return;
+  }
   this->release();
   this->cancel_();
   this->held_ = command;
@@ -61,6 +78,11 @@ void PanasonicHK9487::resync() {
   this->release();
   this->cancel_();
   this->model_.forget();
+  if (this->is_night_()) {
+    const int goal = this->model_.night_goal(), level = this->model_.night_level();
+    this->model_.forget_night();
+    this->model_.set_night_goal(goal != 0 ? goal : level != 0 ? level : 1);
+  }
   if (this->listener_ != nullptr)
     this->listener_->on_resync();
 }
@@ -86,6 +108,11 @@ void PanasonicHK9487::loop() {
     this->send_planned_(now);
     if (this->listener_ != nullptr)
       this->listener_->on_model_changed();
+    // 常夜灯のボタンで変わったあと、頼まれていた明るさに合わせる
+    if (this->presses_.empty() && this->model_.night_pending()) {
+      this->goal_ = Goal{Mode::NIGHT};
+      this->goal_at_ = now;
+    }
     return;
   }
 

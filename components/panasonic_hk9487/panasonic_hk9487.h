@@ -15,6 +15,7 @@ class Listener {
  public:
   virtual void on_model_changed() = 0;
   virtual void on_resync() = 0;
+  virtual bool showing_night() = 0;
 };
 
 // 1台の照明。信号の順番と間隔を受け持つ
@@ -28,21 +29,34 @@ class PanasonicHK9487 : public Component, public remote_base::RemoteTransmittabl
   void set_channel(uint8_t channel);
   uint8_t channel() const { return this->channel_; }
   const Model &model() const { return this->model_; }
-  // 目標まで動かしている途中か(これから動かす場合も含む)
-  bool pursuing() const { return this->goal_ || this->running_; }
+  // 目標まで動かしている途中か(これから動かす場合も含む)。
+  // もう常夜灯になっていて、その明るさを合わせているだけのときは含まない
+  bool pursuing() const {
+    const Mode goal = this->goal_ ? this->goal_->mode : this->running_ ? this->model_.goal_mode() : Mode::UNKNOWN;
+    return goal != Mode::UNKNOWN && !(goal == Mode::NIGHT && this->model_.mode() == Mode::NIGHT);
+  }
 
   // 目標の状態まで動かす。途中で次の目標が来たら、そちらに切り替える
   void request(const Goal &goal);
+  // 常夜灯の明るさ(1〜6)を変える。常夜灯でなければ、次に常夜灯にしたときに合わせる
+  void set_night_level(uint8_t level);
+  // 再起動の前の状態を引き継ぐ。level は1〜6
+  void assume_night() { this->model_.assume_night(); }
+  void restore_night_level(uint8_t level) { this->model_.restore_night(level); }
+  void restore_night_goal(uint8_t level) { this->model_.set_night_goal(level); }
   // リモコンのボタンを1回押す
   void press(Command command);
-  // リモコンのボタンを押し続ける。release() か端に着くまで続き、終わると on_released を呼ぶ
+  // リモコンのボタンを押し続ける。release() か端に着くまで続き、終わると on_released を呼ぶ。
+  // 常夜灯では長押しが効かないので、1回だけ押す
   void hold(Command command, std::function<void()> &&on_released);
   void release();
-  // 表示と実物がずれたときに、照明のエンティティの表示どおりに合わせ直す
+  // 表示と実物がずれたときに、照明のエンティティの表示どおりに合わせ直す。
+  // 常夜灯なら、その明るさも合わせる(わからなければ一番暗くする)
   void resync();
 
  protected:
   void loop_hold_(uint32_t now);
+  bool is_night_() const;
   void cancel_();
   void transmit_frames_(Command command, int frames);
   void send_planned_(uint32_t now);

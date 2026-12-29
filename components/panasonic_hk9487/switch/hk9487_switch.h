@@ -12,8 +12,9 @@ class HK9487HoldSwitch final : public switch_::Switch, public Component, public 
  protected:
   void write_state(bool state) override {
     if (state) {
-      this->parent_->hold(this->command_, [this]() { this->publish_state(false); });
+      this->parent_->release();
       this->publish_state(true);
+      this->parent_->hold(this->command_, [this]() { this->publish_state(false); });
     } else if (this->state) {
       this->parent_->release();
     } else {
