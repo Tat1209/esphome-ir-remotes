@@ -32,8 +32,8 @@ remote_receiver:
   tolerance: 40%
 
 packages:
-  light: github://Tat1209/esphome-japanese-ir/packages/panasonic-hk9487-remote.yaml
-  ac: github://Tat1209/esphome-japanese-ir/packages/mitsubishi-rh151.yaml
+  light: github://Tat1209/esphome-ir-remotes/packages/panasonic-hk9487-remote.yaml
+  ac: github://Tat1209/esphome-ir-remotes/packages/mitsubishi-rh151.yaml
 
 climate:
   - id: !extend rh151

@@ -1,4 +1,4 @@
-# 三菱電機エアコン(リモコン RH151 / 523EL)の信号
+# RH151(三菱電機 エアコン)の信号
 
 2026-12-29 に、1台の付属リモコンの信号を受信して読み取った。ボタンの意味は、同じリモコンが載っている
 [GV シリーズの説明書](https://dl.mitsubishielectric.co.jp/dl/ldg/wink/ssl/wink_doc/m_contents/k_ibim/MSZ_GVxx2_H01.pdf)による

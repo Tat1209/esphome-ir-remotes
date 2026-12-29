@@ -3,7 +3,7 @@
 # おまかせ型に、付属リモコンと同じボタンを足す。ボタンで動かすと、おまかせ型の表示も一緒に変わる。
 #
 #   packages:
-#     light: github://Tat1209/esphome-japanese-ir/packages/panasonic-hk9487-remote.yaml
+#     light: github://Tat1209/esphome-ir-remotes/packages/panasonic-hk9487-remote.yaml
 
 packages:
   base: !include panasonic-hk9487.yaml

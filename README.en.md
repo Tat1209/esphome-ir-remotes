@@ -1,96 +1,131 @@
-# esphome-japanese-ir
+# esphome-ir-remotes
 
-[ESPHome](https://esphome.io/) components that control Japanese home appliances with the same infrared
-signals as their original remotes. They are built on behaviour measured on the real devices.
+[ESPHome](https://esphome.io/) components that control appliances with the same infrared signals as their original remotes.
+They are built on behaviour measured on the real devices, so Home Assistant stays close to the actual state and
+nearly every function of the remote is available.
 
 [日本語](README.md)
 
-| Appliance | Remote | Specification (Japanese) |
-|---|---|---|
-| Panasonic ceiling light (LGBZ1106K) | HK9487MM | [docs/panasonic-hk9487.md](docs/panasonic-hk9487.md) |
-| Mitsubishi Electric air conditioner | RH151 (523EL) | [docs/mitsubishi-rh151.md](docs/mitsubishi-rh151.md) |
+## Supported remotes
 
-**Only one unit of each has been tested.** Other models that use the same remote may have different step counts
-or features. Reports are welcome in [Issues](https://github.com/Tat1209/esphome-japanese-ir/issues).
+| Remote | Appliance | Tested with | Package | Specification (Japanese) |
+|---|---|---|---|---|
+| [HK9487MM](#hk9487mm) | Panasonic light | LGBZ1106K | `panasonic-hk9487.yaml`<br>`panasonic-hk9487-remote.yaml` | [Signals and behaviour](docs/panasonic-hk9487.md) |
+| [RH151](#rh151) (523EL) | Mitsubishi Electric air conditioner | Model unknown | `mitsubishi-rh151.yaml` | [Signals](docs/mitsubishi-rh151.md) |
 
-## Panasonic light
-
-Infrared is one-way, so the light's state cannot be read back. The component models how the light behaves
-(steps, colour-dependent brightness limit, long presses, memory) and tracks its state as it sends signals.
-
-- **Light**: set a brightness (%) and colour temperature (3000–6500 K) and it sends what is needed to get there.
-  The night light is an effect.
-- **Remote**: the light plus the buttons of the original remote. Brighter, dimmer, whiter and warmer are switches:
-  on holds the button, off releases it, and they turn off by themselves at the end of the range.
-  The light entity follows whatever the buttons do.
-- Remote channels 1–3 are supported.
-
-Using the original remote puts the displayed state out of sync. Press `Resync` to bring the light back to what is displayed.
-
-## Mitsubishi Electric air conditioner
-
-The remote sends its complete settings with every button press. The component decodes those signals and builds identical ones.
-
-- Cool, dry, heat, temperature and fan speed, plus dry level, vane, powerful, internal clean and low current
-- Off and on timers with the remaining time. Like the original remote, it sends a signal when the time is up
-- The beep can be turned off with the `Beep` switch (the original remote still beeps)
-- With an infrared receiver (`remote_receiver`), the displayed state follows the original remote
-
-`climate.turn_on` always starts heating. Use the `Power On` button to resume the last mode.
-Select options are in Japanese, as on the remote.
+Only one unit of each has been tested. Other models with the same remote may differ.
+Reports are welcome in [Issues](https://github.com/Tat1209/esphome-ir-remotes/issues).
 
 ## Usage
 
-You need ESPHome 2026.12 or later and an ESP32 / ESP8266 that can send infrared (`remote_transmitter`).
+You need:
+
+- ESPHome 2026.12 or later
+- An ESP32 / ESP8266 that can send infrared (`remote_transmitter`)
+
+Add the packages for your remotes to your ESPHome configuration.
 
 ```yaml
 packages:
-  # Light and remote buttons. For the light only, use panasonic-hk9487.yaml
-  light: github://Tat1209/esphome-japanese-ir/packages/panasonic-hk9487-remote.yaml
-  ac: github://Tat1209/esphome-japanese-ir/packages/mitsubishi-rh151.yaml
+  light: github://Tat1209/esphome-ir-remotes/packages/panasonic-hk9487-remote.yaml
+  ac: github://Tat1209/esphome-ir-remotes/packages/mitsubishi-rh151.yaml
+```
 
-# Only if your transmitter's id is not ir_transmitter
+If your transmitter's `id` is not `ir_transmitter`, set it:
+
+```yaml
 substitutions:
   hk9487_transmitter_id: my_transmitter
   rh151_transmitter_id: my_transmitter
-
-# Lets the air conditioner's state follow the original remote (needs a receiver)
-climate:
-  - id: !extend rh151
-    receiver_id: my_receiver
 ```
 
-- Complete example: [examples/esp32.yaml](examples/esp32.yaml)
-- Dashboard laid out like the light's remote: [examples/dashboard-panasonic-hk9487.yaml](examples/dashboard-panasonic-hk9487.yaml)
-- Card that picks the vane position by picture: [cards/vane-card.js](cards/vane-card.js), used in [examples/dashboard-mitsubishi-rh151.yaml](examples/dashboard-mitsubishi-rh151.yaml)
+[examples/esp32.yaml](examples/esp32.yaml) is a complete example.
 
-### The light without the package
+## HK9487MM
+
+Infrared is one-way, so the component models the light (steps, long presses, memory) and tracks its state.
+
+There are two packages:
+
+- `panasonic-hk9487.yaml`: a light that moves to the brightness and colour you set
+- `panasonic-hk9487-remote.yaml`: the same, plus the buttons of the remote. The light follows whatever the buttons do
+
+| Entity | Description |
+|---|---|
+| Light | Brightness (%) and colour temperature (3000–6500 K). The night light is an effect |
+| `Night Brightness` | Night light brightness (1–6) |
+| `Channel` | Channel to send on (1–3). Match it to the light |
+| `Resync` | Brings the light back to what is displayed |
+| `Power On` `Power Off` `Full` `Night` `Sleep Timer` | The buttons of the remote * |
+| `Brighter` `Dimmer` `Whiter` `Warmer` | On holds the button, off releases it * |
+| `Set Channel` | Changes the channel of the light itself * |
+
+\* `-remote` only
+
+- Using the original remote puts the displayed state out of sync. Press `Resync` to fix it.
+
+## RH151
+
+The remote sends its complete settings with every button press. The component builds identical signals.
+
+| Entity | Description |
+|---|---|
+| Climate | Cool, dry, heat, temperature and fan speed |
+| `Vane` | Vertical vane position |
+| `Dry Level` | Strength of dry mode |
+| `Powerful` | Powerful mode |
+| `Internal Clean` | Dries the inside after cooling |
+| `Timer` `Timer Hours` `Timer Remaining` | Off / on timer, its length and the time left |
+| `Beep` | Whether the unit beeps when controlled |
+| `Low Current` | Limits the maximum current. Disabled by default |
+| `Power On` | Turns on in the last mode |
+
+Select options are in Japanese, as on the remote.
+
+- With a receiver (`remote_receiver`), the displayed state also follows the original remote:
+
+  ```yaml
+  climate:
+    - id: !extend rh151
+      receiver_id: my_receiver
+  ```
+
+- `climate.turn_on` always starts heating. Use `Power On` to resume the last mode.
+
+## Dashboard examples
+
+- [HK9487MM](examples/dashboard-panasonic-hk9487.yaml): buttons laid out like the remote
+- [RH151](examples/dashboard-mitsubishi-rh151.yaml): uses a card that shows vane positions as pictures ([vane-card.js](cards/vane-card.js))
+
+## Using the components directly
+
+You can also write only what you need. For HK9487MM:
 
 ```yaml
 external_components:
-  - source: github://Tat1209/esphome-japanese-ir
+  - source: github://Tat1209/esphome-ir-remotes
     components: [panasonic_hk9487]
 
 panasonic_hk9487:
   transmitter_id: ir_transmitter
-  channel: 1
 
 light:
   - platform: panasonic_hk9487
     name: "Light"
 ```
 
-| Platform | Option | Description |
-|---|---|---|
-| `light` | — | Brightness and colour temperature. The `hk9487_night` effect is the night light |
-| `button` | `command` | One press: `turn_on` `turn_off` `whiter` `brighter` `warmer` `dimmer` `full` `night` `sleep_timer` `set_channel` `resync` |
-| `switch` | `command` | Hold: `whiter` `brighter` `warmer` `dimmer` |
-| `select` | — | Channel to send on (1–3) |
+| Platform | `command` |
+|---|---|
+| `button` (one press) | `turn_on` `turn_off` `whiter` `brighter` `warmer` `dimmer` `full` `night` `sleep_timer` `set_channel` `resync` |
+| `switch` (hold) | `whiter` `brighter` `warmer` `dimmer` |
+| `light` `number` `select` | none |
 
 For more than one light, write one `panasonic_hk9487:` entry per light with an `id`, and select it with `panasonic_hk9487_id`.
 
-## Notes
+For RH151, see [packages/mitsubishi-rh151.yaml](packages/mitsubishi-rh151.yaml).
 
-Unofficial and not affiliated with Panasonic or Mitsubishi Electric. Product names are trademarks of their respective owners.
+## License
 
-Licensed under [GPL-3.0](LICENSE).
+[GPL-3.0](LICENSE)
+
+Unofficial, and not affiliated with the manufacturers. Product names are trademarks of their respective owners.

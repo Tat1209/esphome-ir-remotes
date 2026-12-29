@@ -3,7 +3,7 @@
 # 明るさと色を指定すると、そこに着くまでの信号をまとめて送る。普通のスマート照明と同じように使える。
 #
 #   packages:
-#     light: github://Tat1209/esphome-japanese-ir/packages/panasonic-hk9487.yaml
+#     light: github://Tat1209/esphome-ir-remotes/packages/panasonic-hk9487.yaml
 #
 # 赤外線の送信機(remote_transmitter)の id が ir_transmitter でなければ、substitutions で指定する。
 
@@ -19,7 +19,7 @@ esphome:
       relation: via  # 赤外線の送信機の先にある別の機器
 
 external_components:
-  - source: github://Tat1209/esphome-japanese-ir
+  - source: github://Tat1209/esphome-ir-remotes
     refresh: 0s  # このファイルと部品の版がずれないように、毎回取り込む
     components: [panasonic_hk9487]
 
@@ -33,6 +33,13 @@ light:
     effects:
       - hk9487_night:
           name: "常夜灯"
+
+number:
+  # 常夜灯の明るさ(1〜6)。常夜灯でないときに変えると、次に常夜灯にしたときに合わせる
+  - platform: panasonic_hk9487
+    device_id: ${hk9487_device_id}
+    name: "Night Brightness"
+    icon: mdi:weather-night
 
 select:
   # 照明のチャンネルに合わせる(照明の側は「チャンネル確定」で変える)
