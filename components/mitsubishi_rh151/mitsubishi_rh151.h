@@ -16,6 +16,9 @@ class RH151Climate final : public climate_ir::ClimateIR {
 
   const State &state() const { return this->state_; }
 
+  // 送る信号で、エアコンに音を鳴らさせるか
+  void set_beep(bool beep) { this->beep_ = beep; }
+
   // climate にない設定(風向など)を変えて送る。例: change([](auto &state) { state.power = true; })
   template<typename F> void change(F &&edit) {
     const State previous = this->state_;
@@ -45,6 +48,7 @@ class RH151Climate final : public climate_ir::ClimateIR {
   void reserve_(Timer timer, uint8_t ten_minutes);
 
   State state_;
+  bool beep_{true};
   Timer timer_{TIMER_NONE};
   uint32_t timer_from_{0};
   uint32_t timer_ms_{0};

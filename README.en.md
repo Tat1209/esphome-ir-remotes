@@ -33,6 +33,7 @@ The remote sends its complete settings with every button press. The component de
 
 - Cool, dry, heat, temperature and fan speed, plus dry level, vane, powerful, internal clean and low current
 - Off and on timers with the remaining time. Like the original remote, it sends a signal when the time is up
+- The beep can be turned off with the `Beep` switch (the original remote still beeps)
 - With an infrared receiver (`remote_receiver`), the displayed state follows the original remote
 
 `climate.turn_on` always starts heating. Use the `Power On` button to resume the last mode.

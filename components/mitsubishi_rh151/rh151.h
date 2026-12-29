@@ -93,7 +93,7 @@ struct State {
       this->heat_temperature = temperature;
   }
 
-  // 付属リモコンは、設定を基準の位置に変えたときだけ「ピピッ」の印を付ける
+  // 付属リモコンは、設定を基準の位置に変えたときだけ「ピピッ」と鳴らす
   bool reached_base(const State &previous) const {
     const uint8_t now = this->temperature(), before = previous.temperature();
     return (this->mode == COOL && previous.mode != COOL) ||
@@ -103,7 +103,8 @@ struct State {
            (this->mode == previous.mode && now != before && (now == MIN_TEMPERATURE || now == MAX_TEMPERATURE));
   }
 
-  Frame encode(const State &previous, const Reservation &reservation = {}) const {
+  // beep が false なら、エアコンが音を鳴らさない
+  Frame encode(const State &previous, const Reservation &reservation = {}, bool beep = true) const {
     Frame frame{};
     std::copy(std::begin(HEADER), std::end(HEADER), frame.begin());
     // 入タイマーの予約中も「入」で送る。予約した時刻まで、エアコンが自分で止まる
@@ -117,8 +118,10 @@ struct State {
     const bool base = timer_button ? reservation.timer == TIMER_NONE || reservation.ten_minutes == MIN_TIMER ||
                                          reservation.ten_minutes == MAX_TIMER
                                    : this->reached_base(previous);
-    const uint8_t beep = reservation.trigger == Trigger::TIMER_EXPIRED ? 0 : base ? BEEP_TWICE : BEEP_ONCE;
-    frame[9] = beep | VANE_CODES[this->vane] << 3 | this->fan;
+    const uint8_t beep_code = !beep || reservation.trigger == Trigger::TIMER_EXPIRED ? 0
+                              : base                                               ? BEEP_TWICE
+                                                                                   : BEEP_ONCE;
+    frame[9] = beep_code | VANE_CODES[this->vane] << 3 | this->fan;
     if (reservation.timer != TIMER_NONE)
       frame[reservation.timer == TIMER_OFF ? 11 : 12] = reservation.ten_minutes;
     frame[13] = TIMER_CODES[reservation.timer] | (timer_button ? TIMER_CHANGED : 0);

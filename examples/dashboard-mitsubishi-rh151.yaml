@@ -24,6 +24,8 @@ cards:
         name: パワフル
       - entity: switch.air_conditioner_internal_clean
         name: 内部クリーン
+      - entity: switch.air_conditioner_beep
+        name: 操作音
       - entity: select.air_conditioner_timer
         name: タイマー
       - entity: number.air_conditioner_timer_hours

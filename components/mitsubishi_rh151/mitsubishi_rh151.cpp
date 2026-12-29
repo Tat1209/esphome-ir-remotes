@@ -90,7 +90,7 @@ void RH151Climate::reserve_(Timer timer, uint8_t ten_minutes) {
 
 void RH151Climate::send_(const State &previous, Trigger trigger) {
   const auto ten_minutes = static_cast<uint8_t>((this->timer_minutes() + 9) / 10);
-  this->frame_ = this->state_.encode(previous, {this->timer_, ten_minutes, trigger});
+  this->frame_ = this->state_.encode(previous, {this->timer_, ten_minutes, trigger}, this->beep_);
   this->transmit_state();
   this->publish_();
 }

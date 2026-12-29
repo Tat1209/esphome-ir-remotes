@@ -105,6 +105,18 @@ switch:
     turn_off_action:
       - lambda: 'id(rh151).change([](auto &state) { state.internal_clean = false; });'
 
+  # この部品から操作したときに、エアコンが「ピッ」と鳴るか。付属リモコンの音は変わらない
+  - platform: template
+    device_id: rh151_device
+    name: "Beep"
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    turn_on_action:
+      - lambda: 'id(rh151).set_beep(true);'
+    turn_off_action:
+      - lambda: 'id(rh151).set_beep(false);'
+
   # 電流切換の「小」。ブレーカーが落ちやすいときに、最大の電流を約15Aから約11Aに下げる(冷えや暖まりは遅くなる)。
   # 使う人だけが HA の画面で有効にする
   - platform: template
