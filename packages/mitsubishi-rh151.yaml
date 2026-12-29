@@ -1,0 +1,159 @@
+# 三菱電機のエアコン(リモコン RH151 / 523EL)
+#
+# 付属リモコンと同じ信号で操作する。除湿の強さ、風向、パワフル、内部クリーン、タイマーも使える。
+#
+#   packages:
+#     ac: github://Tat1209/esphome-japanese-ir/packages/mitsubishi-rh151.yaml
+#
+# 赤外線の送信機(remote_transmitter)の id が ir_transmitter でなければ、substitutions で指定する。
+#
+# 受信機や温度計があれば、次のように足せる。
+#
+#   climate:
+#     - id: !extend rh151
+#       receiver_id: ir_receiver     # 付属リモコンで操作しても、表示が追従する
+#       sensor: room_temperature     # 室温(エアコンは室温を教えてくれない)
+
+substitutions:
+  rh151_transmitter_id: ir_transmitter
+  rh151_device_name: Air Conditioner
+
+esphome:
+  devices:
+    - id: rh151_device
+      name: ${rh151_device_name}
+      relation: via  # 赤外線の送信機の先にある別の機器
+
+external_components:
+  - source: github://Tat1209/esphome-japanese-ir
+    components: [mitsubishi_rh151]
+
+climate:
+  - platform: mitsubishi_rh151
+    id: rh151
+    device_id: rh151_device
+    name: None
+    transmitter_id: ${rh151_transmitter_id}
+    visual:
+      temperature_step:
+        target_temperature: 1
+        current_temperature: 0.1
+    on_state:
+      - component.update: rh151_vane
+      - component.update: rh151_dry_level
+      - component.update: rh151_timer
+      - component.update: rh151_timer_remaining
+
+# climate に入れられない設定。選択肢の順は rh151.h の Vane・DryLevel と同じにする
+select:
+  - platform: template
+    id: rh151_vane
+    device_id: rh151_device
+    name: "Vane"
+    options: ["自動", "水平", "少し下", "ななめ下", "下", "真下", "首振り"]
+    update_interval: never  # climate の on_state から更新する
+    lambda: 'return id(rh151_vane).option_at(id(rh151).state().vane);'
+    set_action:
+      - lambda: |-
+          const auto vane = static_cast<mitsubishi_rh151::Vane>(*id(rh151_vane).index_of(x));
+          id(rh151).change([=](auto &state) { state.vane = vane; });
+
+  - platform: template
+    id: rh151_dry_level
+    device_id: rh151_device
+    name: "Dry Level"
+    options: ["標準", "強", "弱"]
+    update_interval: never
+    lambda: 'return id(rh151_dry_level).option_at(id(rh151).state().dry_level);'
+    set_action:
+      - lambda: |-
+          const auto dry_level = static_cast<mitsubishi_rh151::DryLevel>(*id(rh151_dry_level).index_of(x));
+          id(rh151).change([=](auto &state) { state.dry_level = dry_level; });
+
+  # ここから3つは、付属リモコンと同じタイマー(リモコンの「タイマー切換」「時間すすむ・もどる」と、残り時間の表示)。
+  # 入タイマーは、時間が来るまで止まる。その予約を「なし」にすると、すぐに運転を始める
+  - platform: template
+    id: rh151_timer
+    device_id: rh151_device
+    name: "Timer"
+    options: ["なし", "切タイマー", "入タイマー"]
+    update_interval: never
+    lambda: 'return id(rh151_timer).option_at(id(rh151).timer());'
+    set_action:
+      - lambda: |-
+          const auto timer = static_cast<mitsubishi_rh151::Timer>(*id(rh151_timer).index_of(x));
+          id(rh151).set_timer(timer, id(rh151_timer_hours).state);
+
+switch:
+  - platform: template
+    device_id: rh151_device
+    name: "Powerful"
+    lambda: 'return id(rh151).state().powerful;'
+    turn_on_action:
+      - lambda: 'id(rh151).change([](auto &state) { state.powerful = true; });'
+    turn_off_action:
+      - lambda: 'id(rh151).change([](auto &state) { state.powerful = false; });'
+
+  # 冷房・除湿を止めたあと、内部を乾かす。一度入れると、切るまで毎回働く
+  - platform: template
+    device_id: rh151_device
+    name: "Internal Clean"
+    entity_category: config
+    lambda: 'return id(rh151).state().internal_clean;'
+    turn_on_action:
+      - lambda: 'id(rh151).change([](auto &state) { state.internal_clean = true; });'
+    turn_off_action:
+      - lambda: 'id(rh151).change([](auto &state) { state.internal_clean = false; });'
+
+  # 電流切換の「小」。ブレーカーが落ちやすいときに、最大の電流を約15Aから約11Aに下げる(冷えや暖まりは遅くなる)。
+  # 使う人だけが HA の画面で有効にする
+  - platform: template
+    device_id: rh151_device
+    name: "Low Current"
+    entity_category: config
+    disabled_by_default: true
+    lambda: 'return id(rh151).state().low_current;'
+    turn_on_action:
+      - lambda: 'id(rh151).change([](auto &state) { state.low_current = true; });'
+    turn_off_action:
+      - lambda: 'id(rh151).change([](auto &state) { state.low_current = false; });'
+
+button:
+  # リモコンの「入」と同じく、前回の運転でつける。HA の climate.turn_on は、いつも暖房になるので使わない
+  - platform: template
+    device_id: rh151_device
+    name: "Power On"
+    on_press:
+      - lambda: 'id(rh151).change([](auto &state) { state.power = true; });'
+
+number:
+  # 予約中に変えると、リモコンの「時間すすむ・もどる」と同じく、その時間で予約し直す
+  - platform: template
+    id: rh151_timer_hours
+    device_id: rh151_device
+    name: "Timer Hours"
+    optimistic: true
+    restore_value: true
+    initial_value: 1.5
+    min_value: 0.5
+    max_value: 12
+    step: 0.5
+    unit_of_measurement: h
+    on_value:
+      - if:
+          condition:
+            lambda: 'return id(rh151).timer() != mitsubishi_rh151::TIMER_NONE;'
+          then:
+            - lambda: 'id(rh151).set_timer(id(rh151).timer(), x);'
+
+sensor:
+  # 予約がなければ 0
+  - platform: template
+    id: rh151_timer_remaining
+    device_id: rh151_device
+    name: "Timer Remaining"
+    device_class: duration
+    unit_of_measurement: min
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: 'return id(rh151).timer_minutes();'

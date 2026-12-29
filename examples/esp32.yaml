@@ -1,4 +1,4 @@
-# 赤外線 LED をつないだ ESP32 で使う例。ピンの番号は、自分の配線に合わせる
+# 赤外線の LED と受信機をつないだ ESP32 で、両方を使う例。ピンの番号は、自分の配線に合わせる
 esphome:
   name: ir-remote
   friendly_name: IR Remote  # パッケージを使うときに必要
@@ -24,5 +24,17 @@ remote_transmitter:
   pin: GPIO4
   carrier_duty_percent: 50%
 
+remote_receiver:
+  id: ir_receiver
+  pin:
+    number: GPIO5
+    inverted: true
+  tolerance: 40%
+
 packages:
   light: github://Tat1209/esphome-japanese-ir/packages/panasonic-hk9487-remote.yaml
+  ac: github://Tat1209/esphome-japanese-ir/packages/mitsubishi-rh151.yaml
+
+climate:
+  - id: !extend rh151
+    receiver_id: ir_receiver

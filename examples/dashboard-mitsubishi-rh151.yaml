@@ -1,0 +1,32 @@
+# Home Assistant のダッシュボードにエアコンを置く例。カードを追加 → 手動 に貼り付ける。
+# 風向のカードは、先に cards/vane-card.js を入れておく。エンティティの名前が違うときは、自分のものに書き換える
+type: vertical-stack
+cards:
+  - type: thermostat
+    entity: climate.air_conditioner
+    name: エアコン
+    features:
+      - type: climate-hvac-modes
+        hvac_modes: [cool, dry, heat, "off"]
+      - type: climate-fan-modes
+        style: icons
+  - type: custom:vane-card
+    entity: select.air_conditioner_vane
+    name: 風向
+    color: cyan
+    angles: { 水平: 0, 少し下: 22, ななめ下: 45, 下: 67, 真下: 90 }
+    swing: 首振り
+  - type: entities
+    entities:
+      - entity: select.air_conditioner_dry_level
+        name: 除湿の強さ
+      - entity: switch.air_conditioner_powerful
+        name: パワフル
+      - entity: switch.air_conditioner_internal_clean
+        name: 内部クリーン
+      - entity: select.air_conditioner_timer
+        name: タイマー
+      - entity: number.air_conditioner_timer_hours
+        name: タイマーの時間
+      - entity: sensor.air_conditioner_timer_remaining
+        name: 残り時間
