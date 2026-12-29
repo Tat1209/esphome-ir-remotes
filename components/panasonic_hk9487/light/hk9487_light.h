@@ -1,4 +1,6 @@
 #pragma once
+#include <optional>
+
 #include "esphome/components/light/light_effect.h"
 #include "esphome/components/light/light_output.h"
 #include "esphome/components/panasonic_hk9487/panasonic_hk9487.h"
@@ -23,6 +25,7 @@ class HK9487Light final : public light::LightOutput, public Component, public Pa
   bool restored_{false};
   bool model_changed_{false};
   bool night_started_{false};
+  std::optional<light::LightColorValues> saved_;  // 保存のためだけに書いた値
 };
 
 // 常夜灯は同じ器具の切り替えなので、エフェクトにする。信号は HK9487Light が送る

@@ -15,12 +15,17 @@ light::LightTraits HK9487Light::get_traits() {
 
 void HK9487Light::write_state(light::LightState *state) {
   // 起動直後の1回目は復元した状態なので、送らない(再起動で照明が動かないように)
+  const bool night_started = this->night_started_;
+  this->night_started_ = false;
   if (!this->restored_) {
     this->restored_ = true;
     return;
   }
-  const bool night_started = this->night_started_;
-  this->night_started_ = false;
+  // ボタンで動いた結果を保存しただけのときも、送らない。直後に別の指示が来ていれば、値が違うので送る
+  const bool saved_only = this->saved_ == state->remote_values;
+  this->saved_.reset();
+  if (saved_only)
+    return;
 
   const auto &wanted = state->remote_values;
   if (!wanted.is_on()) {
@@ -43,11 +48,20 @@ void HK9487Light::write_state(light::LightState *state) {
 void HK9487Light::loop() {
   if (!this->model_changed_)
     return;
+  // ボタンのあとに照明への指示が来ていれば、表示はもう指示どおりになっている
+  if (this->parent_->pursuing()) {
+    this->model_changed_ = false;
+    return;
+  }
   const Model &model = this->parent_->model();
   if (model.mode() == Mode::NIGHT) {
-    this->model_changed_ = false;
-    if (this->state_->get_current_effect_index() == 0)
+    if (this->state_->get_current_effect_index() == 0) {
+      // 照明への指示を処理している途中なら、次の loop でもう一度(いまの値を渡すと、それだけがわかる)
+      if (!this->state_->set_external_state(this->state_->remote_values))
+        return;
       this->state_->turn_on().set_effect(uint32_t{1}).perform();
+    }
+    this->model_changed_ = false;
     return;
   }
   auto values = this->state_->remote_values;
@@ -60,6 +74,16 @@ void HK9487Light::loop() {
   }
   // 照明への指示を処理している途中なら、次の loop でもう一度
   this->model_changed_ = !this->state_->set_external_state(values);
+  if (this->model_changed_)
+    return;
+  // set_external_state は保存しないので、再起動に備えて保存する。このあと write_state が1回呼ばれる
+  this->state_->make_call()
+      .from_light_color_values(values)
+      .set_transition_length(0)
+      .set_publish(false)
+      .set_save(true)
+      .perform();
+  this->saved_ = this->state_->remote_values;
 }
 
 }  // namespace esphome::panasonic_hk9487

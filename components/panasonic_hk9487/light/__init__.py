@@ -32,7 +32,12 @@ async def night_effect_to_code(config, effect_id):
 
 
 CONFIG_SCHEMA = (
-    light.light_schema(HK9487Light, light.LightType.BRIGHTNESS_ONLY)
+    light.light_schema(
+        HK9487Light,
+        light.LightType.BRIGHTNESS_ONLY,
+        # 再起動しても照明は変わらないので、表示も前のまま続ける
+        default_restore_mode="RESTORE_DEFAULT_OFF",
+    )
     .extend(
         {
             cv.Optional(CONF_EFFECTS, default=[{NIGHT_EFFECT: {}}]): validate_effects(

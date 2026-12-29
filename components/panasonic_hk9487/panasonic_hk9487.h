@@ -28,6 +28,8 @@ class PanasonicHK9487 : public Component, public remote_base::RemoteTransmittabl
   void set_channel(uint8_t channel);
   uint8_t channel() const { return this->channel_; }
   const Model &model() const { return this->model_; }
+  // 目標まで動かしている途中か(これから動かす場合も含む)
+  bool pursuing() const { return this->goal_ || this->running_; }
 
   // 目標の状態まで動かす。途中で次の目標が来たら、そちらに切り替える
   void request(const Goal &goal);
