@@ -1,0 +1,68 @@
+# パナソニック照明(リモコン HK9487MM)— リモコン型
+#
+# おまかせ型に、付属リモコンと同じボタンを足す。ボタンで動かすと、おまかせ型の表示も一緒に変わる。
+#
+#   packages:
+#     light: github://Tat1209/esphome-japanese-ir/packages/panasonic-hk9487-remote.yaml
+
+packages:
+  base: !include panasonic-hk9487.yaml
+
+button:
+  - platform: panasonic_hk9487
+    device_id: hk9487_device
+    name: "Power On"
+    icon: mdi:lightbulb-on
+    command: turn_on
+  - platform: panasonic_hk9487
+    device_id: hk9487_device
+    name: "Power Off"
+    icon: mdi:lightbulb-off
+    command: turn_off
+  - platform: panasonic_hk9487
+    device_id: hk9487_device
+    name: "Full"
+    icon: mdi:brightness-7
+    command: full
+  - platform: panasonic_hk9487
+    device_id: hk9487_device
+    name: "Night"
+    icon: mdi:weather-night
+    command: night
+  # 照明に内蔵の30分タイマー(もう一度押すと解除)。消えたことは HA に伝わらない
+  - platform: panasonic_hk9487
+    device_id: hk9487_device
+    name: "Sleep Timer"
+    icon: mdi:timer-outline
+    command: sleep_timer
+  # 照明の側のチャンネルを、Channel で選んだものに変える。近くの照明も変わることがあるので、
+  # 変えたい照明だけ壁のスイッチを入れて押す
+  - platform: panasonic_hk9487
+    device_id: hk9487_device
+    name: "Set Channel"
+    entity_category: config
+    command: set_channel
+
+# 押し続けるボタン。オンで変わり始め、オフで止まる。端に着くと自動でオフになる。
+# 1段だけ動かしたいときは、同じ command を button に書く
+switch:
+  - platform: panasonic_hk9487
+    device_id: hk9487_device
+    name: "Whiter"
+    icon: mdi:snowflake
+    command: whiter
+  - platform: panasonic_hk9487
+    device_id: hk9487_device
+    name: "Brighter"
+    icon: mdi:chevron-up
+    command: brighter
+  - platform: panasonic_hk9487
+    device_id: hk9487_device
+    name: "Warmer"
+    icon: mdi:fire
+    command: warmer
+  - platform: panasonic_hk9487
+    device_id: hk9487_device
+    name: "Dimmer"
+    icon: mdi:chevron-down
+    command: dimmer

@@ -1,0 +1,28 @@
+# 赤外線 LED をつないだ ESP32 で使う例。ピンの番号は、自分の配線に合わせる
+esphome:
+  name: ir-remote
+  friendly_name: IR Remote  # パッケージを使うときに必要
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+logger:
+
+api:
+
+ota:
+  - platform: esphome
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+remote_transmitter:
+  id: ir_transmitter
+  pin: GPIO4
+  carrier_duty_percent: 50%
+
+packages:
+  light: github://Tat1209/esphome-japanese-ir/packages/panasonic-hk9487-remote.yaml

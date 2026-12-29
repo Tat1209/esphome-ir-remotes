@@ -1,0 +1,49 @@
+# Home Assistant のダッシュボードに、付属リモコンと同じ並びのボタンを置く例(リモコン型)。
+# カードを追加 → 手動 に貼り付ける。エンティティの名前が違うときは、自分のものに書き換える
+type: vertical-stack
+cards:
+  - type: grid
+    columns: 2
+    square: false
+    cards:
+      - type: button
+        name: 点灯(普段)
+        entity: button.ceiling_light_power_on
+        tap_action: &press
+          action: toggle
+      - type: button
+        name: 消灯
+        entity: button.ceiling_light_power_off
+        tap_action: *press
+      - type: button
+        name: 白い色
+        entity: switch.ceiling_light_whiter
+        tap_action: *press
+      - type: button
+        name: 明るい
+        entity: switch.ceiling_light_brighter
+        tap_action: *press
+      - type: button
+        name: 暖かい色
+        entity: switch.ceiling_light_warmer
+        tap_action: *press
+      - type: button
+        name: 暗い
+        entity: switch.ceiling_light_dimmer
+        tap_action: *press
+  - type: grid
+    columns: 3
+    square: false
+    cards:
+      - type: button
+        name: 全灯
+        entity: button.ceiling_light_full
+        tap_action: *press
+      - type: button
+        name: 常夜灯
+        entity: button.ceiling_light_night
+        tap_action: *press
+      - type: button
+        name: おやすみ30
+        entity: button.ceiling_light_sleep_timer
+        tap_action: *press
