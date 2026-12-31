@@ -11,6 +11,7 @@
 |---|---|---|---|---|
 | [HK9487MM](#hk9487mm) | パナソニック 照明 | LGBZ1106K | `panasonic-hk9487.yaml`<br>`panasonic-hk9487-remote.yaml` | [信号と動き](docs/panasonic-hk9487.md) |
 | [RH151](#rh151)(523EL) | 三菱電機 エアコン | 型番不明 | `mitsubishi-rh151.yaml` | [信号](docs/mitsubishi-rh151.md) |
+| [DC15TEC の付属リモコン](#dc15tec) | アイリスオーヤマ サーキュレーター扇風機 | AZSF-DC15TEC-W | `iris-dc15tec.yaml` | [信号と動き](docs/iris-dc15tec.md) |
 
 確かめたのは、それぞれ1台だけです。同じリモコンでも、本体によって違うところがあるかもしれません。
 動いた・動かなかったの報告は [Issues](https://github.com/Tat1209/esphome-ir-remotes/issues) へどうぞ。
@@ -28,6 +29,7 @@ ESPHome の設定に、使う機種のパッケージを足します。
 packages:
   light: github://Tat1209/esphome-ir-remotes/packages/panasonic-hk9487-remote.yaml
   ac: github://Tat1209/esphome-ir-remotes/packages/mitsubishi-rh151.yaml
+  circulator: github://Tat1209/esphome-ir-remotes/packages/iris-dc15tec.yaml
 ```
 
 送信機の `id` が `ir_transmitter` でなければ、指定します。
@@ -36,6 +38,7 @@ packages:
 substitutions:
   hk9487_transmitter_id: my_transmitter
   rh151_transmitter_id: my_transmitter
+  dc15tec_transmitter_id: my_transmitter
 ```
 
 配線も含めた全体の例は [examples/esp32.yaml](examples/esp32.yaml) にあります。
@@ -89,10 +92,35 @@ substitutions:
 
 - `climate.turn_on` は、いつも暖房でつきます。前回の運転でつけるときは `Power On` を使ってください。
 
+## DC15TEC
+
+STF-DC15TEC / AZSF-DC15TEC の付属リモコンです。電源も首ふりも「押すたびに切り替え」の信号しかないので、今の状態を計算して、必要なボタンだけを送ります。
+
+| エンティティ | 内容 |
+|---|---|
+| 扇風機 | 入切、風量(5段階)、左右の首ふり、おやすみ・リズム |
+| `Mode` | 停止・通常・おやすみ・リズムを1つにまとめたもの |
+| `Horizontal Swing` `Vertical Swing` | 左右・上下の首ふり |
+| `Timer` | 切タイマー(2・4・8時間) |
+| `Lamp` `Beep` | 本体のランプと操作音 |
+| `Slower` `Faster` `Sleep` `Rhythm` | リモコンのボタン。表示に関係なく1回押す |
+| `Display Only` | オンの間は、操作しても信号を送らず、表示だけが変わる。1分で自動でオフになる |
+
+- 受信機(`remote_receiver`)があれば、付属リモコンの操作にも表示が追従します。リモコンの向きによっては届かず、表示と実物がずれます。`Display Only` で直してください。
+
+  ```yaml
+  fan:
+    - id: !extend dc15tec
+      receiver_id: my_receiver
+  ```
+
+- 同じ WOOZOO でも、ほかの機種はボタンの番号が違うので動きません。
+
 ## ダッシュボードの例
 
 - [HK9487MM](examples/dashboard-panasonic-hk9487.yaml): リモコンと同じ並びのボタン
 - [RH151](examples/dashboard-mitsubishi-rh151.yaml): 風向を絵で選ぶカード([vane-card.js](cards/vane-card.js))を使います
+- [DC15TEC](examples/dashboard-iris-dc15tec.yaml)
 
 ## 部品を直接使う
 
@@ -119,7 +147,7 @@ light:
 
 2台以上あるときは、`panasonic_hk9487:` を台数分書いて `id` を付け、それぞれの `panasonic_hk9487_id` で選びます。
 
-RH151 は [packages/mitsubishi-rh151.yaml](packages/mitsubishi-rh151.yaml) を見てください。
+RH151 は [packages/mitsubishi-rh151.yaml](packages/mitsubishi-rh151.yaml)、DC15TEC は [packages/iris-dc15tec.yaml](packages/iris-dc15tec.yaml) を見てください。
 
 ## ライセンス
 

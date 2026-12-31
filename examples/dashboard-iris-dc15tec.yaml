@@ -1,0 +1,31 @@
+# Home Assistant のダッシュボードに、サーキュレーターの操作を置く例。
+# カードを追加 → 手動 に貼り付ける。エンティティの名前が違うときは、自分のものに書き換える
+type: vertical-stack
+cards:
+  - type: tile
+    entity: select.circulator_mode
+    name: サーキュレーター
+    icon: mdi:fan
+    features:
+      - type: select-options
+        style: buttons
+  - type: tile
+    entity: fan.circulator
+    name: 風量
+    features:
+      - type: fan-speed
+  - type: grid
+    columns: 2
+    square: false
+    cards:
+      - type: tile
+        entity: switch.circulator_horizontal_swing
+        name: 左右の首振り
+        tap_action: &toggle
+          action: toggle
+        icon_tap_action: *toggle
+      - type: tile
+        entity: switch.circulator_vertical_swing
+        name: 上下の首振り
+        tap_action: *toggle
+        icon_tap_action: *toggle

@@ -1,0 +1,162 @@
+# アイリスオーヤマのサーキュレーター扇風機(STF-DC15TEC / AZSF-DC15TEC)
+#
+#   packages:
+#     circulator: github://Tat1209/esphome-ir-remotes/packages/iris-dc15tec.yaml
+#
+# 赤外線の送信機(remote_transmitter)の id が ir_transmitter でなければ、substitutions で指定する。
+#
+# リモコンの信号は、電源も首振りも「押すたびに切り替え」しかない。付属リモコンも使うなら、受信機を足すと表示が追従する。
+#
+#   fan:
+#     - id: !extend dc15tec
+#       receiver_id: ir_receiver
+
+substitutions:
+  dc15tec_transmitter_id: ir_transmitter
+  dc15tec_device_id: dc15tec_device  # 使い始めてから変えると、HA では別の機器になる
+  dc15tec_device_name: Circulator
+
+esphome:
+  devices:
+    - id: ${dc15tec_device_id}
+      name: ${dc15tec_device_name}
+      relation: via  # 赤外線の送信機の先にある別の機器
+
+external_components:
+  - source: github://Tat1209/esphome-ir-remotes
+    refresh: 0s  # このファイルと部品の版がずれないように、毎回取り込む
+    components: [iris_dc15tec]
+
+fan:
+  - platform: iris_dc15tec
+    id: dc15tec
+    device_id: ${dc15tec_device_id}
+    name: None
+    transmitter_id: ${dc15tec_transmitter_id}
+    on_state:
+      - component.update: dc15tec_mode
+      - component.update: dc15tec_timer
+
+select:
+  # 止めるのも、運転の種類を選ぶのも、1つにまとめたもの
+  - platform: template
+    id: dc15tec_mode
+    device_id: ${dc15tec_device_id}
+    name: "Mode"
+    options: ["停止", "通常", "おやすみ", "リズム"]
+    update_interval: never  # fan の on_state から更新する
+    lambda: |-
+      const auto &status = id(dc15tec).status();
+      return id(dc15tec_mode).option_at(status.power ? status.mode + 1 : 0);
+    set_action:
+      - lambda: |-
+          const size_t index = *id(dc15tec_mode).index_of(x);
+          id(dc15tec).change([=](auto &status) {
+            if (index == 0) {
+              status.turn_off();
+              return;
+            }
+            status.power = true;
+            status.set_mode(static_cast<iris_dc15tec::Mode>(index - 1));
+          });
+
+  # 本体の切タイマー。止まったことは赤外線ではわからないので、同じ時間を数えて表示を変える
+  - platform: template
+    id: dc15tec_timer
+    device_id: ${dc15tec_device_id}
+    name: "Timer"
+    options: ["なし", "2時間", "4時間", "8時間"]
+    update_interval: never
+    lambda: 'return id(dc15tec_timer).option_at(id(dc15tec).status().timer);'
+    set_action:
+      - lambda: |-
+          const auto timer = static_cast<iris_dc15tec::Timer>(*id(dc15tec_timer).index_of(x));
+          id(dc15tec).change([=](auto &status) { status.timer = timer; });
+
+switch:
+  # restore_mode の既定では、起動のたびにオフの動作をしてしまう(信号を送る)
+  - platform: template
+    device_id: ${dc15tec_device_id}
+    name: "Horizontal Swing"
+    icon: mdi:arrow-left-right
+    restore_mode: DISABLED
+    lambda: 'return id(dc15tec).status().horizontal;'
+    turn_on_action:
+      - lambda: 'id(dc15tec).change([](auto &status) { status.horizontal = true; });'
+    turn_off_action:
+      - lambda: 'id(dc15tec).change([](auto &status) { status.horizontal = false; });'
+
+  - platform: template
+    device_id: ${dc15tec_device_id}
+    name: "Vertical Swing"
+    icon: mdi:arrow-up-down
+    restore_mode: DISABLED
+    lambda: 'return id(dc15tec).status().vertical;'
+    turn_on_action:
+      - lambda: 'id(dc15tec).change([](auto &status) { status.vertical = true; });'
+    turn_off_action:
+      - lambda: 'id(dc15tec).change([](auto &status) { status.vertical = false; });'
+
+  - platform: template
+    device_id: ${dc15tec_device_id}
+    name: "Lamp"
+    icon: mdi:led-on
+    entity_category: config
+    restore_mode: DISABLED
+    lambda: 'return id(dc15tec).status().lamp;'
+    turn_on_action:
+      - lambda: 'id(dc15tec).change([](auto &status) { status.lamp = true; });'
+    turn_off_action:
+      - lambda: 'id(dc15tec).change([](auto &status) { status.lamp = false; });'
+
+  - platform: template
+    device_id: ${dc15tec_device_id}
+    name: "Beep"
+    icon: mdi:volume-high
+    entity_category: config
+    restore_mode: DISABLED
+    lambda: 'return id(dc15tec).status().beep;'
+    turn_on_action:
+      - lambda: 'id(dc15tec).change([](auto &status) { status.beep = true; });'
+    turn_off_action:
+      - lambda: 'id(dc15tec).change([](auto &status) { status.beep = false; });'
+
+  # 表示と実物がずれたときに、オンにして表示を実物に合わせる。オンの間は信号を送らない。1分で自動でオフになる
+  - platform: template
+    device_id: ${dc15tec_device_id}
+    name: "Display Only"
+    icon: mdi:sync
+    entity_category: config
+    restore_mode: DISABLED
+    lambda: 'return id(dc15tec).display_only();'
+    turn_on_action:
+      - lambda: 'id(dc15tec).set_display_only(true);'
+    turn_off_action:
+      - lambda: 'id(dc15tec).set_display_only(false);'
+
+# 付属リモコンのボタン。スイッチと違って、表示に関係なく1回押す
+button:
+  - platform: template
+    device_id: ${dc15tec_device_id}
+    name: "Slower"
+    icon: mdi:fan-chevron-down
+    on_press:
+      - lambda: 'id(dc15tec).press(iris_dc15tec::SLOWER);'
+  - platform: template
+    device_id: ${dc15tec_device_id}
+    name: "Faster"
+    icon: mdi:fan-chevron-up
+    on_press:
+      - lambda: 'id(dc15tec).press(iris_dc15tec::FASTER);'
+  - platform: template
+    device_id: ${dc15tec_device_id}
+    name: "Sleep"
+    icon: mdi:weather-night
+    on_press:
+      - lambda: 'id(dc15tec).press(iris_dc15tec::SLEEP_MODE);'
+  - platform: template
+    device_id: ${dc15tec_device_id}
+    name: "Rhythm"
+    icon: mdi:waves
+    on_press:
+      - lambda: 'id(dc15tec).press(iris_dc15tec::RHYTHM_MODE);'

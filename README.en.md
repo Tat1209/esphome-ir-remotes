@@ -12,6 +12,7 @@ nearly every function of the remote is available.
 |---|---|---|---|---|
 | [HK9487MM](#hk9487mm) | Panasonic light | LGBZ1106K | `panasonic-hk9487.yaml`<br>`panasonic-hk9487-remote.yaml` | [Signals and behaviour](docs/panasonic-hk9487.md) |
 | [RH151](#rh151) (523EL) | Mitsubishi Electric air conditioner | Model unknown | `mitsubishi-rh151.yaml` | [Signals](docs/mitsubishi-rh151.md) |
+| [Remote of the DC15TEC](#dc15tec) | Iris Ohyama circulator fan | AZSF-DC15TEC-W | `iris-dc15tec.yaml` | [Signals and behaviour](docs/iris-dc15tec.md) |
 
 Only one unit of each has been tested. Other models with the same remote may differ.
 Reports are welcome in [Issues](https://github.com/Tat1209/esphome-ir-remotes/issues).
@@ -29,6 +30,7 @@ Add the packages for your remotes to your ESPHome configuration.
 packages:
   light: github://Tat1209/esphome-ir-remotes/packages/panasonic-hk9487-remote.yaml
   ac: github://Tat1209/esphome-ir-remotes/packages/mitsubishi-rh151.yaml
+  circulator: github://Tat1209/esphome-ir-remotes/packages/iris-dc15tec.yaml
 ```
 
 If your transmitter's `id` is not `ir_transmitter`, set it:
@@ -37,6 +39,7 @@ If your transmitter's `id` is not `ir_transmitter`, set it:
 substitutions:
   hk9487_transmitter_id: my_transmitter
   rh151_transmitter_id: my_transmitter
+  dc15tec_transmitter_id: my_transmitter
 ```
 
 [examples/esp32.yaml](examples/esp32.yaml) is a complete example.
@@ -92,10 +95,36 @@ Select options are in Japanese, as on the remote.
 
 - `climate.turn_on` always starts heating. Use `Power On` to resume the last mode.
 
+## DC15TEC
+
+For the STF-DC15TEC / AZSF-DC15TEC. The remote only sends "toggle" and "one step" signals, even for power and oscillation.
+The component tracks the current state and sends only the buttons needed.
+
+| Entity | Description |
+|---|---|
+| Fan | On/off, speed (5 levels), left-right oscillation, sleep (おやすみ) and rhythm (リズム) presets |
+| `Mode` | Stop, normal, sleep and rhythm in one select |
+| `Horizontal Swing` `Vertical Swing` | Left-right and up-down oscillation |
+| `Timer` | Off timer (2, 4 or 8 hours) |
+| `Lamp` `Beep` | Lamps and beeps of the fan |
+| `Slower` `Faster` `Sleep` `Rhythm` | Buttons of the remote. Each press sends one signal, whatever is displayed |
+| `Display Only` | While on, controls change only the displayed state and send nothing. Turns off after one minute |
+
+- With a receiver (`remote_receiver`), the displayed state also follows the original remote. Depending on where the remote points, the signal may be missed; use `Display Only` to correct the display.
+
+  ```yaml
+  fan:
+    - id: !extend dc15tec
+      receiver_id: my_receiver
+  ```
+
+- Other WOOZOO models use different button codes and will not work.
+
 ## Dashboard examples
 
 - [HK9487MM](examples/dashboard-panasonic-hk9487.yaml): buttons laid out like the remote
 - [RH151](examples/dashboard-mitsubishi-rh151.yaml): uses a card that shows vane positions as pictures ([vane-card.js](cards/vane-card.js))
+- [DC15TEC](examples/dashboard-iris-dc15tec.yaml)
 
 ## Using the components directly
 
@@ -122,7 +151,7 @@ light:
 
 For more than one light, write one `panasonic_hk9487:` entry per light with an `id`, and select it with `panasonic_hk9487_id`.
 
-For RH151, see [packages/mitsubishi-rh151.yaml](packages/mitsubishi-rh151.yaml).
+For RH151, see [packages/mitsubishi-rh151.yaml](packages/mitsubishi-rh151.yaml). For DC15TEC, see [packages/iris-dc15tec.yaml](packages/iris-dc15tec.yaml).
 
 ## License
 
