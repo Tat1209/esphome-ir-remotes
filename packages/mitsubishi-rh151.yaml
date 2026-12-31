@@ -87,9 +87,11 @@ select:
           id(rh151).set_timer(timer, id(rh151_timer_hours).state);
 
 switch:
+  # restore_mode の既定では、起動のたびにオフの動作をしてしまう(信号を送る)
   - platform: template
     device_id: ${rh151_device_id}
     name: "Powerful"
+    restore_mode: DISABLED
     lambda: 'return id(rh151).state().powerful;'
     turn_on_action:
       - lambda: 'id(rh151).change([](auto &state) { state.powerful = true; });'
@@ -101,6 +103,7 @@ switch:
     device_id: ${rh151_device_id}
     name: "Internal Clean"
     entity_category: config
+    restore_mode: DISABLED
     lambda: 'return id(rh151).state().internal_clean;'
     turn_on_action:
       - lambda: 'id(rh151).change([](auto &state) { state.internal_clean = true; });'
@@ -126,6 +129,7 @@ switch:
     name: "Low Current"
     entity_category: config
     disabled_by_default: true
+    restore_mode: DISABLED
     lambda: 'return id(rh151).state().low_current;'
     turn_on_action:
       - lambda: 'id(rh151).change([](auto &state) { state.low_current = true; });'
