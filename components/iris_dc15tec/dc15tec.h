@@ -31,6 +31,11 @@ enum Timer : uint8_t { TIMER_NONE, HOURS_2, HOURS_4, HOURS_8 };
 constexpr Command TIMER_COMMANDS[] = {TIMER_2H, TIMER_4H, TIMER_8H};  // HOURS_2 から順
 constexpr uint8_t TIMER_HOURS[] = {0, 2, 4, 8};                      // Timer の順
 
+// 首ふりの軸。1周は、端から端まで行って元の場所と向きに戻るまで(両端で止まる時間も含む)
+enum Axis : uint8_t { LEFT_RIGHT, UP_DOWN };
+constexpr Command SWING_COMMANDS[] = {HORIZONTAL, VERTICAL};
+constexpr uint32_t SWING_PERIOD_MS[] = {30330, 35330};
+
 constexpr uint8_t MIN_SPEED = 1;
 constexpr uint8_t MAX_SPEED = 5;
 
@@ -56,6 +61,8 @@ struct Status {
   Timer timer{TIMER_NONE};
   uint8_t speed{MIN_SPEED};
   uint8_t resume_speed{MIN_SPEED};  // おやすみをやめたときに戻る風量
+
+  bool swinging(Axis axis) const { return axis == LEFT_RIGHT ? this->horizontal : this->vertical; }
 
   void set_mode(Mode next) {
     if (next == this->mode)

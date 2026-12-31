@@ -160,3 +160,44 @@ button:
     icon: mdi:waves
     on_press:
       - lambda: 'id(dc15tec).press(iris_dc15tec::RHYTHM_MODE);'
+
+  # 向きの調整。首ふりを決まった時間だけ動かして止める。本体に向きを知る手段はないので、見ながら合わせる。
+  #   Step       少し動かす(0.5秒。左右は約3°、上下は約2°)
+  #   Step Back  少し戻す。逆には動かせないので、1周の少し手前で止める(約30秒かかる)
+  #   Reverse    次に動く向きを逆にする。半周動かすので、左右(上下)が反対の場所に着く(約15秒)
+  - platform: template
+    device_id: ${dc15tec_device_id}
+    name: "Horizontal Step"
+    icon: mdi:pan-horizontal
+    on_press:
+      - lambda: 'id(dc15tec).turn(iris_dc15tec::LEFT_RIGHT, 500);'
+  - platform: template
+    device_id: ${dc15tec_device_id}
+    name: "Horizontal Step Back"
+    icon: mdi:undo-variant
+    on_press:
+      - lambda: 'id(dc15tec).turn(iris_dc15tec::LEFT_RIGHT, -500);'
+  - platform: template
+    device_id: ${dc15tec_device_id}
+    name: "Horizontal Reverse"
+    icon: mdi:swap-horizontal
+    on_press:
+      - lambda: 'id(dc15tec).reverse(iris_dc15tec::LEFT_RIGHT);'
+  - platform: template
+    device_id: ${dc15tec_device_id}
+    name: "Vertical Step"
+    icon: mdi:pan-vertical
+    on_press:
+      - lambda: 'id(dc15tec).turn(iris_dc15tec::UP_DOWN, 500);'
+  - platform: template
+    device_id: ${dc15tec_device_id}
+    name: "Vertical Step Back"
+    icon: mdi:undo-variant
+    on_press:
+      - lambda: 'id(dc15tec).turn(iris_dc15tec::UP_DOWN, -500);'
+  - platform: template
+    device_id: ${dc15tec_device_id}
+    name: "Vertical Reverse"
+    icon: mdi:swap-vertical
+    on_press:
+      - lambda: 'id(dc15tec).reverse(iris_dc15tec::UP_DOWN);'

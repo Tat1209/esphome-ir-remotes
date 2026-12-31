@@ -61,6 +61,10 @@ void DC15TECFan::request_(Status goal) {
     goal = this->status();
     goal.turn_off();
   }
+  for (const Axis axis : {LEFT_RIGHT, UP_DOWN}) {
+    if (goal.swinging(axis) != this->status().swinging(axis))
+      this->turns_[axis].reset();
+  }
   if (this->display_only_) {
     this->set_display_only(true);  // 続けて直せるように、数え直す
     this->goal_.reset();
@@ -90,10 +94,52 @@ void DC15TECFan::set_display_only(bool display_only) {
     this->set_timeout("display_only", DISPLAY_ONLY_MS, [this]() { this->display_only_ = false; });
 }
 
-void DC15TECFan::loop() {
-  if (this->presses_.empty() && !this->goal_)
+void DC15TECFan::turn(Axis axis, int32_t ms) {
+  if (!this->status().power || this->display_only_)
     return;
-  if (this->sent_ && millis() - this->sent_at_ < PRESS_PERIOD_MS)
+  const uint32_t period = SWING_PERIOD_MS[axis];
+  auto &turn = this->turns_[axis];
+  uint32_t duration = (turn ? turn->duration : 0) + (ms < 0 ? period + ms : ms);
+  // 余分な1周は省く。もう動いた分より手前には止められない
+  const uint32_t moved = turn && turn->started_at ? millis() - *turn->started_at : 0;
+  while (duration >= period + std::max(moved, PRESS_PERIOD_MS))
+    duration -= period;
+  if (turn)
+    turn->duration = duration;
+  else
+    turn = Turn{duration, {}};
+}
+
+bool DC15TECFan::loop_turns_(uint32_t now) {
+  bool busy = false;
+  for (const Axis axis : {LEFT_RIGHT, UP_DOWN}) {
+    auto &turn = this->turns_[axis];
+    if (!turn)
+      continue;
+    if (!turn->started_at) {
+      // もう首ふりをしていれば、いまから数える
+      if (!this->status_.swinging(axis))
+        this->send_(SWING_COMMANDS[axis]);
+      turn->started_at = now;
+      return true;
+    }
+    const uint32_t moved = now - *turn->started_at;
+    if (moved >= turn->duration) {
+      turn.reset();
+      if (this->status_.swinging(axis))
+        this->send_(SWING_COMMANDS[axis]);
+      return true;
+    }
+    busy |= turn->duration - moved < PRESS_PERIOD_MS;
+  }
+  return busy;
+}
+
+void DC15TECFan::loop() {
+  const uint32_t now = millis();
+  if (this->sent_ && now - this->sent_at_ < PRESS_PERIOD_MS)
+    return;
+  if (this->loop_turns_(now) || (this->presses_.empty() && !this->goal_))
     return;
   if (!this->presses_.empty()) {
     this->send_(this->presses_.front());
@@ -125,6 +171,10 @@ bool DC15TECFan::on_receive(remote_base::RemoteReceiveData data) {
     return true;
   ESP_LOGD(TAG, "Received 0x%02X", *command);
   this->goal_.reset();
+  for (const Axis axis : {LEFT_RIGHT, UP_DOWN}) {
+    if (*command == SWING_COMMANDS[axis])
+      this->turns_[axis].reset();
+  }
   this->pressed_(*command);
   return true;
 }
@@ -132,6 +182,8 @@ bool DC15TECFan::on_receive(remote_base::RemoteReceiveData data) {
 void DC15TECFan::pressed_(Command command) {
   const Status previous = this->status_;
   this->status_.press(command);
+  if (!this->status_.power)
+    this->turns_[LEFT_RIGHT] = this->turns_[UP_DOWN] = {};
   if (this->status_.timer != previous.timer)
     this->count_timer_();
   if (this->status_.mode != previous.mode || this->status_.speed != previous.speed)

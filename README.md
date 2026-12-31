@@ -103,6 +103,9 @@ STF-DC15TEC / AZSF-DC15TEC の付属リモコンです。電源も首ふりも�
 | `Horizontal Swing` `Vertical Swing` | 左右・上下の首ふり |
 | `Timer` | 切タイマー(2・4・8時間) |
 | `Lamp` `Beep` | 本体のランプと操作音 |
+| `Horizontal Step` `Vertical Step` | 首を少し動かして止める(左右は約3°、上下は約2°) |
+| `Horizontal Step Back` `Vertical Step Back` | 首を少し戻す。1周の少し手前まで動かすので、30秒ほどかかる |
+| `Horizontal Reverse` `Vertical Reverse` | 次に動く向きを逆にする。半周動かすので、左右(上下)が反対の場所に着く |
 | `Slower` `Faster` `Sleep` `Rhythm` | リモコンのボタン。表示に関係なく1回押す |
 | `Display Only` | オンの間は、操作しても信号を送らず、表示だけが変わる。1分で自動でオフになる |
 

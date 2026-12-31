@@ -107,6 +107,9 @@ The component tracks the current state and sends only the buttons needed.
 | `Horizontal Swing` `Vertical Swing` | Left-right and up-down oscillation |
 | `Timer` | Off timer (2, 4 or 8 hours) |
 | `Lamp` `Beep` | Lamps and beeps of the fan |
+| `Horizontal Step` `Vertical Step` | Moves the head a little and stops (about 3° left-right, 2° up-down) |
+| `Horizontal Step Back` `Vertical Step Back` | Moves the head back a little. It stops just short of a full cycle, so it takes about 30 seconds |
+| `Horizontal Reverse` `Vertical Reverse` | Reverses the direction of the next movement. It runs half a cycle, so the head ends up mirrored |
 | `Slower` `Faster` `Sleep` `Rhythm` | Buttons of the remote. Each press sends one signal, whatever is displayed |
 | `Display Only` | While on, controls change only the displayed state and send nothing. Turns off after one minute |
 
